@@ -1,6 +1,6 @@
 # Arqueologia de Decisões: a Horalis reconstruída com IA
 
-Reconstruí as decisões da Horalis em 16 ADRs, um HLD e três diagramas C4, e cada afirmação aponta para um commit, um arquivo ou um rastro que dá para abrir e conferir. É a minha entrega do desafio do módulo **Design Docs com IA** do MBA em Engenharia de Software com IA, da Full Cycle. O enunciado original está no [README do repositório base](https://github.com/devfullcycle/mba-ia-desafio-arqueologia-de-decisoes/blob/683762ff17c93179b597bb06c703a80d82d82d06/README.md).
+Reconstruí com o Claude Code as decisões da Horalis em 16 ADRs, um HLD e três diagramas C4, e cada afirmação aponta para um commit, um arquivo ou um rastro que dá para abrir e conferir. É a minha entrega do desafio do módulo **Design Docs com IA** do MBA em Engenharia de Software com IA, da Full Cycle. O enunciado original está no [README do repositório base](https://github.com/devfullcycle/mba-ia-desafio-arqueologia-de-decisoes/blob/683762ff17c93179b597bb06c703a80d82d82d06/README.md).
 
 Conduzi o trabalho com o Claude Code como agente principal. Ele leu os 163 commits, o código e os rastros e escreveu a primeira versão de cada documento. A minha parte foi a de quem conduz: entregar a missão e as restrições, deixar o agente trabalhar dentro das regras do meu `CLAUDE.md`, que não deixam nada entrar sem prova, e conferir na fonte erros que ele cometeu. Boa parte dessas regras já existia antes do desafio começar, e conto como elas funcionaram aqui em [A condução começou antes do desafio](#a-condução-começou-antes-do-desafio). Os erros que eu mesmo conferi estão em [Onde a IA errou](#onde-a-ia-errou).
 
@@ -25,9 +25,9 @@ Para renderizar os diagramas: `java -jar plantuml.jar -tpng docs/c4/*.puml`. Sem
 | **Claude Code** com o modelo Claude Opus 5.5, no terminal, com o clone completo | Agente principal. Leu os rastros e o código, rodou `git log` e `git show` nos 163 commits, montou a lista de candidatos, aplicou a regra dos 3 Es e escreveu as ADRs, o índice, o HLD, os diagramas e os scripts de verificação |
 | **Subagente do Claude Code**, em contexto limpo e só leitura | Revisor do pacote pronto. Recebeu as regras do desafio e o caminho dos documentos, **sem** as conclusões de quem escreveu, e conferiu cada afirmação contra as fontes. O prompt está [mais abaixo](#3-revisor-independente) e os achados estão em [Onde a IA errou](#onde-a-ia-errou) |
 
-Sem IA, usei o `git`, de onde saiu toda evidência (`git show <hash>`), o PlantUML 1.2026.10, baixado do release oficial, para o `-checkonly` e para renderizar, e Python nos scripts de [`docs/adrs/ferramentas/`](docs/adrs/ferramentas/).
+Sem IA, entraram no processo o `git`, de onde saiu toda evidência (`git show <hash>`), o PlantUML 1.2026.10, baixado do release oficial, para o `-checkonly` e para renderizar, e Python nos scripts de [`docs/adrs/ferramentas/`](docs/adrs/ferramentas/).
 
-Não usei os plugins do professor (`claude-mkt-place`). O próprio enunciado avisa que o gerador de ADRs traduz os status e a marcação Needs Input, usa outro formato de data e não cita commits, e que o gerador de C4 parte de um FDD que este repositório não tem. Gerar no formato do plugin para depois consertar me pareceu trabalho dobrado. Preferi fixar o formato pedido num template (front matter MADR com status em inglês, data AAAA-MM-DD, relações com os termos do curso e seção de Evidências) e um validador que reprova qualquer desvio.
+Não usei os plugins do professor (`claude-mkt-place`). O próprio enunciado avisa que o gerador de ADRs traduz os status e a marcação Needs Input, usa outro formato de data e não cita commits, e que o gerador de C4 parte de um FDD que este repositório não tem. Gerar no formato do plugin para depois consertar seria trabalho dobrado. Por isso o formato pedido virou um template fixo (front matter MADR com status em inglês, data AAAA-MM-DD, relações com os termos do curso e seção de Evidências), com um validador que reprova qualquer desvio.
 
 ## A condução começou antes do desafio
 
@@ -62,7 +62,7 @@ A ordem saiu da primeira regra do meu `CLAUDE.md`, ler antes de escrever: primei
 - **Toda afirmação sobre um commit sai do `git show`**, nunca da mensagem do commit.
 - **A data da ADR é a do registro que materializa a decisão**, sempre dentro da janela dela, do primeiro registro ao último commit que a implementa. Nas ADRs 001 e 002 o código veio um dia antes do kickoff, então vale o commit. Na 011 os commits só preparam algo sem dizer o quê, e na 016 eles constroem uma capacidade que só vira decisão no anúncio, então vale o rastro que nomeia a decisão. Cada ADR explica a sua data.
 - **Divergência não se resolve em silêncio.** A ADR mostra as duas fontes, diz qual adotou e por quê.
-- **Minha opinião não entra em ADR.** Os problemas que enxerguei foram para os Riscos do HLD.
+- **Opinião não entra em ADR.** Os problemas encontrados no código e nos rastros foram para os Riscos do HLD.
 - **O HLD descreve o HEAD.** O que mudou desde 2019 fica numa tabela à parte, nunca no texto como se fosse atual.
 
 ## Prompts
@@ -216,7 +216,7 @@ Em vários pontos, confiar só no rastro ou só na mensagem do commit levaria a 
 
 ## Validação
 
-Rodei estes comandos no clone, com a `main` já contendo as ADRs, o índice, o HLD e o C4. Abaixo, cada comando e o resultado:
+Estes são os comandos de validação que o agente rodou no clone, com a `main` já contendo as ADRs, o índice, o HLD e o C4. Abaixo, cada comando e o resultado:
 
 ```text
 $ python3 docs/adrs/ferramentas/verificar_adrs.py .
@@ -236,7 +236,7 @@ $ grep -ohE '`[0-9a-f]{7,40}`' docs/adrs/ADR-*.md | tr -d '`' | sort -u | xargs 
 (nenhum erro; 69 hashes distintos)
 ```
 
-Também renderizei os três diagramas C4 em PNG (`-Playout=smetana`) para conferir a leitura, e abri no GitHub as páginas com Mermaid para confirmar que o grafo do índice e os três diagramas do HLD renderizam.
+O agente também renderizou os três diagramas C4 em PNG (`-Playout=smetana`) para conferir a leitura, e abriu no GitHub as páginas com Mermaid para confirmar que o grafo do índice e os três diagramas do HLD renderizam.
 
 A aplicação não foi executada com `docker compose up`. Isso não é requisito do desafio, e o comportamento descrito no HLD foi conferido lendo o código.
 
