@@ -1,62 +1,73 @@
 # Arqueologia de Decisões: a Horalis reconstruída com IA
 
-Entrega do desafio do módulo **Design Docs com IA** do MBA em Engenharia de Software com IA (Full Cycle). O enunciado original está no [README do repositório base](https://github.com/devfullcycle/mba-ia-desafio-arqueologia-de-decisoes/blob/683762ff17c93179b597bb06c703a80d82d82d06/README.md).
+Reconstruí as decisões da Horalis em 16 ADRs, um HLD e três diagramas C4, e cada afirmação aponta para um commit, um arquivo ou um rastro que dá para abrir e conferir. É a minha entrega do desafio do módulo **Design Docs com IA** do MBA em Engenharia de Software com IA, da Full Cycle. O enunciado original está no [README do repositório base](https://github.com/devfullcycle/mba-ia-desafio-arqueologia-de-decisoes/blob/683762ff17c93179b597bb06c703a80d82d82d06/README.md).
 
-A missão: reconstruir, a partir do código, do histórico do git e de rastros incompletos, as decisões arquiteturais da Horalis (2019–2025) e o retrato da arquitetura de hoje, sem inventar nada. Este README conta como a IA foi conduzida nesse trabalho.
+Vou ser honesto sobre a divisão do trabalho. Quem leu os 163 commits, o código e os rastros, e quem escreveu a primeira versão de cada documento, foi o Claude Code. O meu papel foi o de quem conduz: entregar a missão com as restrições e deixar o agente trabalhar dentro de regras que não deixam nada entrar sem prova. Boa parte dessas regras já existia antes do desafio começar, no `CLAUDE.md` que eu uso em todos os projetos. Conto isso na seção [A condução começou antes do desafio](#a-condução-começou-antes-do-desafio).
 
-## Onde está cada parte e ordem de leitura
+## Onde está cada coisa
 
 | Ordem | Parte | Onde | O que tem |
 |---|---|---|---|
-| 1 | Índice das decisões | [`docs/adrs/README.md`](docs/adrs/README.md) | Linha do tempo das 16 ADRs, grafo Mermaid das relações e os 12 candidatos que **não** viraram ADR, com a justificativa pela regra dos 3 Es |
+| 1 | Índice das decisões | [`docs/adrs/README.md`](docs/adrs/README.md) | Linha do tempo das 16 ADRs, grafo Mermaid das relações e os 12 candidatos que **não** viraram ADR, cada um justificado pela regra dos 3 Es |
 | 2 | Retrato de hoje | [`docs/HLD.md`](docs/HLD.md) | HLD do HEAD: objetivo técnico, arquitetura, componentes, fluxos, dados, interfaces, escalabilidade, segurança, observabilidade, 16 riscos e o que mudou desde o documento de 2019 |
 | 3 | Diagramas C4 | [`docs/c4/horalis-c1.puml`](docs/c4/horalis-c1.puml), [`horalis-c2.puml`](docs/c4/horalis-c2.puml), [`horalis-c3.puml`](docs/c4/horalis-c3.puml) | Contexto, containers (com o protocolo de cada relação) e componentes da aplicação Laravel, todos do sistema de hoje |
-| 4 | As decisões, uma a uma | [`docs/adrs/ADR-001-...md` a `ADR-016-...md`](docs/adrs/) | MADR em português, com status, data, relações, opções, consequências, **Needs Input** e evidências (commits, arquivos e rastros) |
-| — | Ferramentas | [`docs/adrs/ferramentas/`](docs/adrs/ferramentas/) | Validador das ADRs e gerador do índice a partir dos metadados |
+| 4 | As decisões, uma a uma | [`docs/adrs/ADR-001-...md` a `ADR-016-...md`](docs/adrs/) | MADR em português, com status, data, relações, opções, consequências, **Needs Input** e evidências |
+| — | Ferramentas | [`docs/adrs/ferramentas/`](docs/adrs/ferramentas/) | O validador das ADRs e o gerador do índice a partir dos metadados |
 
-Sugestão: comece pelo índice (a história em cinco parágrafos e o grafo), passe ao HLD e abra as ADRs quando o HLD apontar para elas. Para quem só tem cinco minutos: [ADR-015](docs/adrs/ADR-015-schema-unico-com-tenant-id.md) (a decisão mais cara, com divergência entre fontes) e a seção [Riscos](docs/HLD.md#riscos) do HLD.
+Minha sugestão de leitura: comece pelo índice, que conta a história em cinco parágrafos e mostra o grafo. Depois vá para o HLD e abra as ADRs quando ele apontar para elas. Se você só tem cinco minutos, leia a [ADR-015](docs/adrs/ADR-015-schema-unico-com-tenant-id.md), que é a decisão mais cara e a única com fontes discordando sobre o motivo, e a seção [Riscos](docs/HLD.md#riscos) do HLD.
 
 Para renderizar os diagramas: `java -jar plantuml.jar -tpng docs/c4/*.puml`. Sem Graphviz instalado, acrescente `-Playout=smetana`.
 
-## Ferramentas de IA e o papel de cada uma
+## Ferramentas
 
 | Ferramenta | Papel |
 |---|---|
-| **Claude Code** (modelo Claude Opus 5.5), no terminal, com o clone completo | Agente principal. Leu os rastros e o código, rodou `git log` e `git show` nos 163 commits, montou a lista de candidatos, aplicou a regra dos 3 Es, escreveu as ADRs, o índice, o HLD, os diagramas e este README. Também escreveu os scripts de verificação |
-| **Subagente do Claude Code** (contexto limpo, só leitura) | Revisor cético. Recebeu as regras do desafio e o caminho dos documentos, **mas não as conclusões**, e conferiu cada afirmação contra as fontes. Ver [o prompt](#2-revisor-independente-subagente) e [os achados](#erros-da-ia-que-foram-pegos) |
+| **Claude Code** com o modelo Claude Opus 5.5, no terminal, com o clone completo | Agente principal. Leu os rastros e o código, rodou `git log` e `git show` nos 163 commits, montou a lista de candidatos, aplicou a regra dos 3 Es e escreveu as ADRs, o índice, o HLD, os diagramas e os scripts de verificação |
+| **Subagente do Claude Code**, em contexto limpo e só leitura | Revisor do pacote pronto. Recebeu as regras do desafio e o caminho dos documentos, **sem** as conclusões de quem escreveu, e conferiu cada afirmação contra as fontes. O prompt está [mais abaixo](#3-revisor-independente) e os achados estão em [Onde a IA errou](#onde-a-ia-errou) |
 
-Ferramentas sem IA que fizeram parte do processo: `git` (toda evidência saiu de `git show <hash>`), PlantUML 1.2026.10, baixado do release oficial, para o `-checkonly` e a renderização, e Python para os scripts de [`docs/adrs/ferramentas/`](docs/adrs/ferramentas/).
+Sem IA, usei o `git`, de onde saiu toda evidência (`git show <hash>`), o PlantUML 1.2026.10, baixado do release oficial, para o `-checkonly` e para renderizar, e Python nos scripts de [`docs/adrs/ferramentas/`](docs/adrs/ferramentas/).
 
-**Plugins do professor (`claude-mkt-place`) não foram usados.** O próprio enunciado avisa que o gerador de ADRs traduz os status e a marcação Needs Input, usa outro formato de data e não cita commits, e que o gerador de C4 parte de um FDD que este repositório não tem. Em vez de gerar no formato do plugin e corrigir depois, o formato pedido virou um template fixo (front matter MADR com status em inglês, data AAAA-MM-DD, relações com os termos do curso e seção de Evidências), e um validador passou a reprovar qualquer desvio.
+Não usei os plugins do professor (`claude-mkt-place`). O próprio enunciado avisa que o gerador de ADRs traduz os status e a marcação Needs Input, usa outro formato de data e não cita commits, e que o gerador de C4 parte de um FDD que este repositório não tem. Gerar no formato do plugin para depois consertar me pareceu trabalho dobrado. Preferi fixar o formato pedido num template (front matter MADR com status em inglês, data AAAA-MM-DD, relações com os termos do curso e seção de Evidências) e um validador que reprova qualquer desvio.
+
+## A condução começou antes do desafio
+
+O problema da Camila é o mesmo que eu tenho no dia a dia: cada sessão nova de um agente é um funcionário novo, que não sabe nada do projeto e preenche lacuna com o que soa razoável. Eu resolvi isso para mim com um `CLAUDE.md` global, que o Claude Code carrega em toda sessão. Quatro regras dele fizeram a maior parte do trabalho de condução aqui, e estão no [prompt 2](#2-trecho-do-meu-claudemd).
+
+- **Ler antes de escrever.** O agente só começou a escrever depois de passar pelos rastros, pelo histórico inteiro e pelo código do HEAD.
+- **Número, nome ou estado vem de algo consultado na sessão.** Por isso nenhuma ADR afirma o que um commit faz sem ter passado por `git show`.
+- **Reportar o que rodou, o que passou e o que ficou de fora.** É de onde vem a seção [Validação](#validação), com a saída de cada comando, e o aviso de que a aplicação não foi executada.
+- **Conclusão de subagente é hipótese até alguém conferir a fonte.** Cada achado do revisor foi aberto no código ou no git antes de virar correção.
+
+Eu queria que este README mostrasse isso: a documentação que dá contexto para a IA vale tanto quanto a que dá contexto para gente.
 
 ## Como o trabalho foi organizado
 
-1. **Fork e clone completo.** O fork é público, e o clone foi feito sem `--depth`: 163 commits, de 2019-04-01 a 2026-11-26. O último commit do base é o `683762f`.
-2. **Rastros primeiro, na ordem do `contexto/LEIA-ME.md`.** Ata do kickoff (2019) → e-mail da DPO (2022) → ata de tenancy (2022) → Slack `#arquitetura` e `#geral` → `docs/ARQUITETURA.md` (2019) → postmortem (2022). O resultado foi uma lista de "porquês" com data e autor. O aviso do LEIA-ME ("tratem este material como fonte, não como verdade absoluta") virou regra de trabalho.
-3. **Histórico completo.** `git log --reverse` com data e autor dos 163 commits, depois `git show --stat` e `git show` nos commits de cada decisão candidata, para datar, achar os arquivos e confirmar o que cada commit faz. Os commits não têm corpo de mensagem, então todo porquê teve de vir dos rastros.
-4. **Código no HEAD.** Rotas, middlewares, tenancy, comandos, job, canais, models, migrations, configs, `docker-compose.yml`, `Dockerfile` e `entrypoint.sh`. Foi aqui que apareceram as diferenças entre o que os rastros dizem e o que o sistema é hoje (ver [Armadilhas](#armadilhas-das-fontes-conferidas-no-código)).
-5. **Triagem.** Cerca de 30 candidatos, entre commits e trechos de rastro com cara de decisão, passaram pela regra dos 3 Es (estrutural, evidente, estável). Ficaram 16 ADRs e 12 descartes documentados. Na dúvida entre ADR e descarte, a escolha foi o descarte justificado: uma ADR que registra algo que não é matéria de ADR é um erro, e um descarte bem argumentado não é.
-6. **ADRs em ordem cronológica**, cada uma com as seções do MADR e Evidências. Depois de cada lote, o validador rodou com os mesmos comandos do avaliador (`git cat-file -e`, `git log main -- <caminho>`).
-7. **Índice** com a tabela e o grafo gerados a partir dos metadados, para o diagrama não divergir das ADRs.
-8. **HLD**, conferido linha a linha no código, separando o que o código prova do que só os rastros dizem (a topologia de produção na AWS não tem IaC no repositório).
-9. **C4**: C1, depois C2, depois C3, com `-checkonly` logo no primeiro nível e renderização em PNG para conferir a leitura.
+1. **Fork e clone completo.** O fork é público e o clone foi feito sem `--depth`: 163 commits, de 2019-04-01 a 2026-11-26. O último commit do base é o `683762f`.
+2. **Rastros primeiro, na ordem do `contexto/LEIA-ME.md`.** A ordem foi a ata do kickoff (2019), o e-mail da DPO (2022), a ata de tenancy (2022), o Slack `#arquitetura` e `#geral`, o `docs/ARQUITETURA.md` (2019) e o postmortem (2022). Saiu daí uma lista de "porquês" com data e autor. O aviso da Camila no LEIA-ME, "tratem este material como **fonte**, não como verdade absoluta", virou regra de trabalho.
+3. **Histórico completo.** O agente rodou `git log --reverse` com data e autor dos 163 commits e depois `git show` nos commits de cada decisão candidata, para datar, achar os arquivos e confirmar o que cada commit faz. Tirando os três reverts do Meilisearch, que trazem só a linha automática do git, nenhum commit tem corpo de mensagem. Por isso todo porquê teve de sair dos rastros.
+4. **Código no HEAD.** Rotas, middlewares, tenancy, comandos, job, canais, models, migrations, configs, `docker-compose.yml`, `Dockerfile` e `entrypoint.sh`. Foi aqui que apareceram as diferenças entre o que os rastros contam e o que o sistema é hoje (estão em [Armadilhas das fontes](#armadilhas-das-fontes)).
+5. **Triagem.** Uns 30 candidatos, entre commits e trechos de rastro com cara de decisão, passaram pela regra dos 3 Es. Ficaram 16 ADRs e 12 descartes documentados. Na dúvida, o candidato ia para os descartes com justificativa: o critério reprova uma ADR que registra algo que não é matéria de ADR, e um descarte bem argumentado não custa nada.
+6. **ADRs em ordem cronológica**, cada uma com as seções do MADR e uma seção de Evidências. Depois de cada lote, o validador rodava os mesmos comandos do avaliador (`git cat-file -e` e `git log main -- <caminho>`).
+7. **Índice**, com a tabela e o grafo gerados a partir dos metadados das ADRs. Assim o desenho não tem como divergir do que as ADRs declaram.
+8. **HLD**, conferido no código e separando o que o código prova do que só os rastros contam. A topologia de produção na AWS, por exemplo, não tem IaC no repositório.
+9. **C4** na ordem C1, C2 e C3, com `-checkonly` já no primeiro nível e renderização em PNG para conferir se o diagrama se lê bem.
 10. **Revisão independente** por um subagente sem acesso às conclusões, seguida das correções.
 11. **Este README**, com a validação final.
 
-### Regras impostas à IA durante o trabalho
+### As regras durante o trabalho
 
-- **Todo "porquê" precisa de uma frase nas fontes.** Sem frase, é `Needs Input`, com o que falta saber e quem poderia responder.
-- **Toda afirmação sobre um commit sai de `git show`**, não da mensagem do commit.
-- **A data da ADR é a do registro que materializa a decisão e precisa cair dentro da janela dela** (do primeiro registro ao último commit que a implementa). Quando o commit veio antes da reunião (ADR-001 e 002, commitadas um dia antes do kickoff), vale o commit. Quando os commits anteriores só preparam algo sem dizer o quê (ADR-011) ou constroem uma capacidade que só depois vira decisão (ADR-016), vale o rastro que a nomeia. Cada ADR explica a sua data.
-- **Divergência não se resolve em silêncio:** a ADR mostra as duas fontes, diz qual adotou e por quê.
-- **Opinião não entra em ADR.** O que eu enxerguei de problema foi para os Riscos do HLD.
-- **O HLD descreve o HEAD.** O que mudou desde 2019 vai numa tabela à parte, nunca no texto como se fosse atual.
+- **Todo porquê precisa de uma frase nas fontes.** Sem a frase, entra `Needs Input`, dizendo o que falta saber e quem poderia responder.
+- **Toda afirmação sobre um commit sai do `git show`**, nunca da mensagem do commit.
+- **A data da ADR é a do registro que materializa a decisão**, sempre dentro da janela dela, do primeiro registro ao último commit que a implementa. Nas ADRs 001 e 002 o código veio um dia antes do kickoff, então vale o commit. Na 011 os commits só preparam algo sem dizer o quê, e na 016 eles constroem uma capacidade que só vira decisão no anúncio, então vale o rastro que nomeia a decisão. Cada ADR explica a sua data.
+- **Divergência não se resolve em silêncio.** A ADR mostra as duas fontes, diz qual adotou e por quê.
+- **Minha opinião não entra em ADR.** Os problemas que enxerguei foram para os Riscos do HLD.
+- **O HLD descreve o HEAD.** O que mudou desde 2019 fica numa tabela à parte, nunca no texto como se fosse atual.
 
 ## Prompts
 
 ### 1. Prompt de abertura
 
-O trabalho começou com o enunciado completo colado no Claude Code e duas linhas de instrução:
+Comecei colando o enunciado inteiro no Claude Code com duas linhas minhas:
 
 ```text
 faça esse trabalho da pós:
@@ -66,11 +77,26 @@ faça esse trabalho da pós:
 lembrando que é na minha parte de projetos pessoais do github
 ```
 
-A partir daí o agente seguiu as regras acima. O ponto de "projetos pessoais" definiu o fork na conta pessoal do GitHub e o fluxo de commit direto na `main`, que é onde a entrega é lida.
+A linha de "projetos pessoais" definiu o fork na minha conta pessoal do GitHub e o commit direto na `main`, que é onde a correção lê a entrega.
 
-### 2. Revisor independente (subagente)
+### 2. Trecho do meu `CLAUDE.md`
 
-Prompt escrito pelo agente principal para o revisor. A instrução central é **não** passar as conclusões, só as regras e as fontes, para que a revisão não confirme o que o autor já pensava:
+Esse prompt não foi escrito para o desafio. São instruções que o Claude Code carrega em toda sessão minha, e foram elas que deram o tom da investigação:
+
+```text
+Act as a Senior Software Engineer. Read before writing, follow the pattern that is already there, and prefer the simple solution that fits the codebase over the clever one.
+
+- Report facts: what ran, what passed, what you skipped. Never round "not executed" up to "works".
+- A number, ID, resource name or environment state in an answer comes from something queried in this session. Anything taken from memory, a saved memory file or inference is marked **não verificado** with where it came from — a saved memory is true as of when it was written, not now.
+
+Never claim something was validated in an environment unless you actually called it and saw the response, log or trace. If something is blocked, finish everything else first, then list exactly what is left and why.
+
+- Delegating a domain case to a subagent → the prompt tells it to load that domain skill first. Its conclusion is a hypothesis until you check the source yourself; only then does it go into an answer or a Slack draft.
+```
+
+### 3. Revisor independente
+
+O Claude Code escreveu este prompt para o subagente revisor. O ponto central é **não** passar as conclusões, só as regras e as fontes, para a revisão não sair confirmando o que o autor já pensava:
 
 ```text
 Você é um revisor cético. Sua tarefa é auditar documentação de arquitetura contra as fontes primárias e apontar toda afirmação que não se sustenta. Não edite nenhum arquivo: é só leitura.
@@ -95,9 +121,9 @@ Como trabalhar: para cada ADR e para o HLD, leia o texto e confira cada afirmaç
 Entregue um relatório com: uma lista de achados (arquivo e trecho, o problema, a evidência aberta e a correção sugerida), separando "erros factuais", "afirmações sem fonte que deveriam ser Needs Input" e "detalhes menores"; e, no fim, o que foi conferido e achado correto, uma linha por documento.
 ```
 
-### 3. Contrato de cada ADR
+### 4. O contrato de cada ADR
 
-Não é um prompt enviado de uma vez, mas a checagem que cada ADR precisou passar antes de ser aceita. Ela está codificada em [`verificar_adrs.py`](docs/adrs/ferramentas/verificar_adrs.py):
+Isto é a checagem que cada ADR precisou passar antes de ser aceita, codificada em [`verificar_adrs.py`](docs/adrs/ferramentas/verificar_adrs.py). Não foi um prompt enviado de uma vez:
 
 ```text
 - nome ADR-NNN-titulo-em-kebab-case.md, numeração contínua, datas em ordem
@@ -109,54 +135,61 @@ Não é um prompt enviado de uma vez, mas a checagem que cada ADR precisou passa
 - cada relação dos metadados tem seta no Mermaid do índice, e vice-versa
 ```
 
-## Erros da IA que foram pegos
+## Onde a IA errou
 
-Erros que a própria IA cometeu ao escrever, com a evidência que os denunciou e a correção:
+A IA errou 12 vezes de um jeito que importa. Cinco erros apareceram quando o próprio agente conferiu o rascunho com `git show` ou quando o validador rodou:
 
-| # | Erro | Como foi pego | Correção |
+| # | Erro | Quem pegou e com que evidência | Correção |
 |---|---|---|---|
-| 1 | Na [ADR-011](docs/adrs/ADR-011-migracao-da-vps-para-a-aws.md), o rascunho dizia que "a segunda instância subiu em 2021-08-09, **depois** de anexos e sessões saírem do disco local". A ordem é a inversa: a segunda instância subiu primeiro e **causou** o incidente | Releitura do Slack de 2021-08-10: "subi ontem no fim do dia a segunda instância" e, uma hora depois, "o anexo sumiu" e "gente sendo deslogada". A volta estável é de 2021-08-18 | O texto agora diz que a primeira tentativa falhou por causa do estado em disco e que a segunda instância só ficou estável em 2021-08-18 |
-| 2 | Na [ADR-009](docs/adrs/ADR-009-api-rest-versionada-na-url.md), o commit `4381c6b` aparecia como o que criou "as rotas da API" (`/api/v1`) | `git show 4381c6b -- routes/api.php` só troca `auth:api` por `auth:sanctum` na rota padrão. O grupo `prefix('v1')` aparece em `git show e75f608 -- routes/api.php` | `4381c6b` ficou como "instala o Sanctum", e o grupo `v1` foi atribuído a `e75f608` |
-| 3 | Na [ADR-003](docs/adrs/ADR-003-isolamento-por-schema-por-clinica.md), o job que chamava `GerenciadorSchemas::usar()` foi atribuído ao `850b301` | O diff do `850b301` mostra `handle(GerenciadorSchemas $schemas)` como linha **removida**, ou seja, o código já existia. `git show 2fb26b9:app/Jobs/EnviarLembreteAgendamento.php` mostra que ele nasceu ali | Evidência trocada para `2fb26b9` |
-| 4 | Pacotes e uma pasta não versionada foram citados entre crases como se fossem caminhos: `tymon/jwt-auth`, `laravel/sanctum`, `adobe/s3mock` e `storage/app/anexos` | O validador rodou `git log main -- <caminho>` em tudo que parecia caminho, e os quatro voltaram vazios. O avaliador reprova a ADR inteira por um caminho inexistente | Os pacotes passaram a ser citados por nome, sem formato de caminho, e a pasta como "pasta `anexos` dentro de `storage/app`", que existe no git |
-| 5 | A remoção do canal de e-mail (`5b4aca3`, 2023-12-05) começou na lista de ADRs, como decisão com Needs Input ("por que pararam de mandar e-mail?") | `git show 16d93d2` mostra que, três meses antes, a nova `FabricaDeCanais` já só conhecia `whatsapp` e `sms`: o `EmailCanal` estava inalcançável, e o `5b4aca3` só apagou código morto | Foi para a lista de descartes, como "não evidente como decisão própria", e virou consequência na [ADR-016](docs/adrs/ADR-016-whatsapp-como-canal-principal-com-fallback-sms.md) |
+| 1 | O rascunho da [ADR-011](docs/adrs/ADR-011-migracao-da-vps-para-a-aws.md) dizia que "a segunda instância subiu em 2021-08-09, **depois** de anexos e sessões saírem do disco local". Foi o contrário: a segunda instância subiu primeiro e **causou** o incidente | O agente, relendo o Slack de 2021-08-10: "subi ontem no fim do dia a segunda instância" e, uma hora depois, "o anexo sumiu" e "gente sendo deslogada". A volta estável é de 2021-08-18 | O texto agora diz que a primeira tentativa falhou por causa do estado em disco e que a segunda instância só ficou estável em 2021-08-18 |
+| 2 | A [ADR-009](docs/adrs/ADR-009-api-rest-versionada-na-url.md) apresentava o `4381c6b` como o commit que criou "as rotas da API" (`/api/v1`) | O agente, com `git show 4381c6b -- routes/api.php`: o commit só troca `auth:api` por `auth:sanctum` na rota padrão. O grupo `prefix('v1')` aparece em `git show e75f608 -- routes/api.php` | O `4381c6b` ficou como "instala o Sanctum", e o grupo `v1` foi atribuído ao `e75f608` |
+| 3 | A [ADR-003](docs/adrs/ADR-003-isolamento-por-schema-por-clinica.md) atribuía ao `850b301` o job que chamava `GerenciadorSchemas::usar()` | O agente, lendo o diff do `850b301`: `handle(GerenciadorSchemas $schemas)` aparece como linha **removida**, então o código já existia. `git show 2fb26b9:app/Jobs/EnviarLembreteAgendamento.php` mostra que ele nasceu ali | A evidência passou a ser o `2fb26b9` |
+| 4 | Pacotes e uma pasta não versionada foram citados entre crases como se fossem caminhos: `tymon/jwt-auth`, `laravel/sanctum`, `adobe/s3mock` e `storage/app/anexos` | O validador, rodando `git log main -- <caminho>` em tudo que parecia caminho. Os quatro voltaram vazios, e o avaliador reprova a ADR inteira por um caminho inexistente | Os pacotes passaram a ser citados pelo nome, sem formato de caminho, e a pasta como "pasta `anexos` dentro de `storage/app`", que existe no git |
+| 5 | A remoção do canal de e-mail (`5b4aca3`, 2023-12-05) começou na lista de ADRs, como decisão com Needs Input ("por que pararam de mandar e-mail?") | O agente, com `git show 16d93d2`: três meses antes, a nova `FabricaDeCanais` já só conhecia `whatsapp` e `sms`. O `EmailCanal` estava inalcançável, e o `5b4aca3` só apagou código morto | Foi para os descartes, como "não evidente como decisão própria", e virou consequência na [ADR-016](docs/adrs/ADR-016-whatsapp-como-canal-principal-com-fallback-sms.md) |
 
-O [revisor independente](#2-revisor-independente-subagente) conferiu todos os hashes, caminhos e datas citados, e tudo passou. Mesmo assim pegou erros de conteúdo que a primeira rodada da IA tinha deixado passar. Cada achado foi conferido na fonte antes de ser aceito:
+Os outros sete passaram por essa primeira rodada e foram pegos pelo [revisor independente](#3-revisor-independente). Ele conferiu todos os hashes, caminhos e datas citados, e tudo isso passou. Os erros estavam no conteúdo. O agente abriu cada achado na fonte antes de corrigir:
 
 | # | Erro | Evidência | Correção |
 |---|---|---|---|
-| 6 | O HLD dizia que `TrustProxies` "confia em qualquer proxy (`'*'`)". Isso deixou de existir: era o retrato de 2021, tirado do diff do `69b2887` sem conferir o HEAD | `git log --follow -- app/Http/Middleware/TrustProxies.php` mostra o `40d1dc9` (upgrade para Laravel 10) voltando para `protected $proxies;`, que é o que está no HEAD | HLD corrigido, novo risco R16 (como suspeita, porque a produção não é verificável) e nota com Needs Input na [ADR-011](docs/adrs/ADR-011-migracao-da-vps-para-a-aws.md) |
-| 7 | A [ADR-009](docs/adrs/ADR-009-api-rest-versionada-na-url.md) afirmava que "o contrato se manteve" e que a v1 evoluiu de forma compatível, porque generalizou a frase "não precisou de v2" | `git show 5da94bb` remove `profissional_id` e `servico_id` do `AgendamentoResource`; `1cd87ff` troca `get()` por `paginate(20)`; `c982411` troca 403 por 404; `8cd4f7d` cria um 422 novo | As quatro mudanças entraram nas consequências negativas, com Needs Input sobre o impacto nas versões instaladas do app. O HLD avisa que a v1 já teve mudanças incompatíveis |
-| 8 | A [ADR-015](docs/adrs/ADR-015-schema-unico-com-tenant-id.md) descrevia o `f60eb60` como "comando que copia os dados [...] com verificação de contagem", que é o **plano da ata**, não o commit | `git show f60eb60:app/Console/Commands/UnificarSchemas.php` só imprime a contagem por tabela. O mesmo arquivo avisa que os tokens do app não são copiados | Descrição corrigida e nova consequência negativa: todos os pacientes do app precisaram entrar de novo |
-| 9 | A [ADR-009](docs/adrs/ADR-009-api-rest-versionada-na-url.md) atribuía ao Rafael a frase "não mudou nada pra fora" | Em `contexto/slack/arquitetura.md` (2023-07-05) a frase é a **pergunta** da Beatriz ("a api não mudou nada pra fora, né?"), e o Rafael responde "nada, só dependência" | Citação atribuída corretamente, na ADR e no índice |
-| 10 | A [ADR-006](docs/adrs/ADR-006-fila-redis-com-worker-dedicado.md) dizia que a trava no cache foi "sugestão da Juliana, implementada pelo Marcos". É o inverso | Slack de 2020-02-12, 10:28 (Juliana aponta a necessidade) e 10:29 (Marcos propõe o lock); `git show -s --format=%an 8142e75` mostra Juliana Prado | Atribuição corrigida |
-| 11 | O HLD dizia que o `/health` não toca no Redis | `/health` está em `routes/web.php`, carregado com o grupo `web`, que inclui `StartSession` com `SESSION_DRIVER=redis`. O teste não pega isso porque o `phpunit.xml` usa sessão `array` | Componente, Observabilidade e R9 corrigidos |
-| 12 | Opinião do autor nas ADRs, apresentada como consequência: "operação simples e concentrada" (ADR-004), custo dos upgrades do framework (ADR-001), `ilike` como acoplamento ao PostgreSQL (ADR-002), "MVP com prazo" como fator do envio síncrono (ADR-005) e "revogar é apagar o token" quando o código nunca revogou nada (ADR-010) | Nenhuma fonte trata esses pontos como consequência ou motivo da decisão | Viraram Needs Input, foram reescritos com o que a fonte diz ou foram para os riscos do HLD |
+| 6 | O HLD dizia que o `TrustProxies` "confia em qualquer proxy (`'*'`)". O agente tinha lido isso no diff do `69b2887`, de 2021, sem conferir o HEAD | `git log --follow -- app/Http/Middleware/TrustProxies.php` mostra o `40d1dc9` (upgrade para Laravel 10) voltando para `protected $proxies;`, que é o que está no HEAD | HLD corrigido, novo risco R16 (como suspeita, porque a produção não é verificável) e nota com Needs Input na [ADR-011](docs/adrs/ADR-011-migracao-da-vps-para-a-aws.md) |
+| 7 | A [ADR-009](docs/adrs/ADR-009-api-rest-versionada-na-url.md) afirmava que "o contrato se manteve" e que a v1 só recebeu mudanças compatíveis, generalizando a frase "não precisou de v2" | `git show 5da94bb` remove `profissional_id` e `servico_id` do `AgendamentoResource`; o `1cd87ff` troca `get()` por `paginate(20)`; o `c982411` troca 403 por 404; o `8cd4f7d` cria um 422 novo | As quatro mudanças entraram nas consequências negativas, com Needs Input sobre o impacto nas versões instaladas do app. O HLD avisa que a v1 já teve mudanças incompatíveis |
+| 8 | A [ADR-015](docs/adrs/ADR-015-schema-unico-com-tenant-id.md) descrevia o `f60eb60` como "comando que copia os dados [...] com verificação de contagem", que é o **plano da ata**, não o que o commit faz | `git show f60eb60:app/Console/Commands/UnificarSchemas.php` só imprime a contagem por tabela. O mesmo arquivo avisa que os tokens do app não são copiados | Descrição corrigida e uma consequência negativa nova: todos os pacientes do app precisaram entrar de novo |
+| 9 | A [ADR-009](docs/adrs/ADR-009-api-rest-versionada-na-url.md) atribuía ao Rafael a frase "não mudou nada pra fora" | Em `contexto/slack/arquitetura.md` (2023-07-05), a frase é a **pergunta** da Beatriz ("a api não mudou nada pra fora, né?"), e o Rafael responde "nada, só dependência" | Citação atribuída a quem disse, na ADR e no índice |
+| 10 | A [ADR-006](docs/adrs/ADR-006-fila-redis-com-worker-dedicado.md) dizia que a trava no cache foi "sugestão da Juliana, implementada pelo Marcos". Foi o inverso | Slack de 2020-02-12, às 10:28 (a Juliana aponta a necessidade) e às 10:29 (o Marcos propõe o lock); `git show -s --format=%an 8142e75` mostra Juliana Prado | Atribuição corrigida |
+| 11 | O HLD dizia que o `/health` não toca no Redis | O `/health` está em `routes/web.php`, carregado com o grupo `web`, que inclui `StartSession` com `SESSION_DRIVER=redis`. O teste não pega isso porque o `phpunit.xml` usa sessão `array` | Componente, Observabilidade e R9 corrigidos |
+| 12 | Opinião do agente aparecia nas ADRs como consequência: "operação simples e concentrada" (ADR-004), custo dos upgrades do framework (ADR-001), `ilike` como acoplamento ao PostgreSQL (ADR-002), "MVP com prazo" como fator do envio síncrono (ADR-005) e "revogar é apagar o token" quando o código nunca revogou nada (ADR-010) | Nenhuma fonte trata esses pontos como consequência ou motivo da decisão | Viraram Needs Input, foram reescritos com o que a fonte diz ou foram para os riscos do HLD |
 
-Também foram corrigidos detalhes menores apontados pelo revisor: citações com palavras trocadas, planos registrados como fatos (desligamento da VPS, rollout do SMS), a origem do `endpoint_publico` (`1eec607`, não `23ac85a`), o padrão de log no código (`stack`, não `stderr`), o ramo de sucesso que faltava no diagrama de sequência e a regra de data do índice, que não explicava as ADRs 011 e 016.
+O revisor também apontou detalhes menores, que o agente corrigiu:
 
-O que a revisão ensinou: os erros que sobraram não eram de existência (hash, caminho e data passaram no validador), e sim de **leitura**. A IA leu um diff antigo e o tratou como estado atual. Generalizou uma frase de um rastro para além do que ela diz. Descreveu o que a ata planejava como se fosse o que o commit fez. Trocou quem disse o quê numa conversa rápida. São exatamente os erros que um validador mecânico não pega e que uma segunda leitura, sem as conclusões da primeira, pega.
+- citações com palavras trocadas;
+- planos registrados como fatos (o desligamento da VPS e o rollout do SMS);
+- a origem do `endpoint_publico`, que é o `1eec607` e não o `23ac85a`;
+- o padrão de log no código, que é `stack` e não `stderr`;
+- o ramo de sucesso que faltava no diagrama de sequência;
+- a regra de data do índice, que não explicava as ADRs 011 e 016.
 
-## Armadilhas das fontes, conferidas no código
+O que mais me chamou atenção foi o tipo de erro que sobrou para o revisor. Hash, caminho e data passaram no validador; o que falhou foi a leitura. O agente leu um diff de 2021 e o tratou como estado atual. Esticou uma frase de rastro além do que ela diz. Contou o plano da ata como se fosse o que o commit fez. Trocou quem disse o quê numa conversa rápida de Slack. Um validador mecânico não pega nada disso. Uma segunda leitura feita sem as conclusões da primeira pega.
 
-Pontos em que confiar só nos rastros, ou só na mensagem do commit, levaria a documentar algo falso. Todos foram conferidos antes de escrever:
+## Armadilhas das fontes
+
+Em vários pontos, confiar só no rastro ou só na mensagem do commit levaria a documentar algo falso. O agente conferiu cada um no código antes de escrever:
 
 | Rastro ou mensagem diz | O código diz | Onde ficou registrado |
 |---|---|---|
-| Slack (2021-08-10): S3 local com "minio no compose de dev" | Desde `23ac85a` (2025) o S3 local é `adobe/s3mock:4.7.0` | HLD, C2 e [ADR-012](docs/adrs/ADR-012-anexos-no-s3-com-url-pre-assinada.md) |
-| `docs/ARQUITETURA.md`: lembretes por e-mail via SMTP; MailHog no compose | Não há envio de e-mail no HEAD, e o MailHog saiu em `9ca4b39` | HLD (Sistemas externos); nenhum SMTP no C1 nem no C2 |
+| Slack (2021-08-10): S3 local com "minio no compose de dev" | Desde o `23ac85a` (2025), o S3 local é `adobe/s3mock:4.7.0` | HLD, C2 e [ADR-012](docs/adrs/ADR-012-anexos-no-s3-com-url-pre-assinada.md) |
+| `docs/ARQUITETURA.md`: lembretes por e-mail via SMTP; MailHog no compose | Não há envio de e-mail no HEAD, e o MailHog saiu no `9ca4b39` | HLD (Sistemas externos); nenhum SMTP no C1 nem no C2 |
 | `docs/ARQUITETURA.md`: "separar a agenda num microsserviço em 2020"; commit `e3b2252`: "extrai disponibilidade da agenda para um serviço" | `app/Agenda/Disponibilidade.php` é uma classe dentro do monólito | Descartes do índice e [ADR-001](docs/adrs/ADR-001-monolito-laravel-com-telas-blade.md) |
-| Commit `3f24942`: "avisa a lista de espera quando um agendamento é cancelado" | O listener só grava `avisado_em` e um log. Nenhuma mensagem é enviada | HLD (Componentes e risco R11) |
-| Ata de 2022: "os jobs carregam o `tenant_id` no payload" | Desde `827b1b7` o job de lembrete recebe só o id do agendamento e roda sem contexto de tenant | Divergência na [ADR-015](docs/adrs/ADR-015-schema-unico-com-tenant-id.md) e risco R1 do HLD |
-| Slack `#geral` (2023-10-17): "a unificação do banco foi pra economizar no RDS" | A ata da decisão diz que o motivo foi o deploy e que economia "não foi motivo" | Divergência na [ADR-015](docs/adrs/ADR-015-schema-unico-com-tenant-id.md), com a fonte adotada justificada |
+| Commit `3f24942`: "avisa a lista de espera quando um agendamento é cancelado" | O listener só grava `avisado_em` e um log. Nenhuma mensagem sai para o paciente | HLD (Componentes e risco R11) |
+| Ata de 2022: "os jobs carregam o `tenant_id` no payload" | Desde o `827b1b7`, o job de lembrete recebe só o id do agendamento e roda sem contexto de tenant | Divergência na [ADR-015](docs/adrs/ADR-015-schema-unico-com-tenant-id.md) e risco R1 do HLD |
+| Slack `#geral` (2023-10-17): "a unificação do banco foi pra economizar no RDS" | A ata da decisão diz que o motivo foi o deploy e que a economia "não foi motivo" | Divergência na [ADR-015](docs/adrs/ADR-015-schema-unico-com-tenant-id.md), com a fonte adotada justificada |
 | `docs/ARQUITETURA.md`: app consumindo "uma API GraphQL" | REST com prefixo `v1`, sem pacote GraphQL | Divergência na [ADR-009](docs/adrs/ADR-009-api-rest-versionada-na-url.md) |
-| Slack (2021-02-18): app manda header `X-Clinica` | Header removido em `9356b12`; o tenant vem do dono do token | [ADR-010](docs/adrs/ADR-010-autenticacao-do-app-com-sanctum.md), [ADR-015](docs/adrs/ADR-015-schema-unico-com-tenant-id.md) e HLD |
-| Kickoff de 2019-04-02 "decide" Laravel e diz que o Postgres "já" estava configurado | O commit inicial `c5c258b` é de 2019-04-01 e já tem Laravel e `pgsql` | Datas da [ADR-001](docs/adrs/ADR-001-monolito-laravel-com-telas-blade.md) e da [ADR-002](docs/adrs/ADR-002-postgresql-como-banco-de-dados.md) |
+| Slack (2021-02-18): o app manda o header `X-Clinica` | O header saiu no `9356b12`; o tenant vem do dono do token | [ADR-010](docs/adrs/ADR-010-autenticacao-do-app-com-sanctum.md), [ADR-015](docs/adrs/ADR-015-schema-unico-com-tenant-id.md) e HLD |
+| A ata do kickoff de 2019-04-02 "decide" o Laravel e diz que o Postgres "já" estava configurado | O commit inicial `c5c258b` é de 2019-04-01 e já tem Laravel e `pgsql` | Datas da [ADR-001](docs/adrs/ADR-001-monolito-laravel-com-telas-blade.md) e da [ADR-002](docs/adrs/ADR-002-postgresql-como-banco-de-dados.md) |
 | Piloto de WhatsApp em julho e agosto de 2023 | Os commits do canal começam em 2023-09-05 | Needs Input na [ADR-016](docs/adrs/ADR-016-whatsapp-como-canal-principal-com-fallback-sms.md) |
 
 ## Validação
 
-Comandos rodados no clone, com a `main` já contendo as ADRs, o índice, o HLD e o C4, e o resultado de cada um:
+Rodei estes comandos no clone, com a `main` já contendo as ADRs, o índice, o HLD e o C4. Abaixo, cada comando e o resultado:
 
 ```text
 $ python3 docs/adrs/ferramentas/verificar_adrs.py .
@@ -176,6 +209,14 @@ $ grep -ohE '`[0-9a-f]{7,40}`' docs/adrs/ADR-*.md | tr -d '`' | sort -u | xargs 
 (nenhum erro; 69 hashes distintos)
 ```
 
-Além disso, os três diagramas foram renderizados em PNG (`-Playout=smetana`) para conferir a leitura. Os blocos Mermaid usam só a sintaxe que o GitHub renderiza: `flowchart`, `sequenceDiagram` e `erDiagram`.
+Também renderizei os três diagramas C4 em PNG (`-Playout=smetana`) para conferir a leitura, e abri no GitHub as páginas com Mermaid para confirmar que o grafo do índice e os três diagramas do HLD renderizam.
 
-O que **não** foi feito: a aplicação não foi executada com `docker compose up`, que não é requisito. O comportamento descrito no HLD foi conferido lendo o código, não rodando.
+A aplicação não foi executada com `docker compose up`. Isso não é requisito do desafio, e o comportamento descrito no HLD foi conferido lendo o código.
+
+## O que ficou em aberto
+
+As ADRs têm Needs Input que só quem estava lá consegue responder. Se a Horalis fosse real, o próximo passo seria uma conversa curta com três pessoas:
+
+- **Rafael Lima** (ex-CTO, que disse no Slack estar "a um zap de distância"): por que PostgreSQL e por que VPS em 2019 ([ADR-002](docs/adrs/ADR-002-postgresql-como-banco-de-dados.md), [ADR-004](docs/adrs/ADR-004-hospedagem-em-vps-unica.md)); o que motivou a migração para a AWS e se o SQS foi reavaliado ([ADR-011](docs/adrs/ADR-011-migracao-da-vps-para-a-aws.md)).
+- **Beatriz Nogueira**: se as mudanças incompatíveis da v1 quebraram versões instaladas do app e se o GraphQL de 2019 chegou a ser discutido ([ADR-009](docs/adrs/ADR-009-api-rest-versionada-na-url.md)).
+- **Thiago Fonseca**: onde está a definição da infraestrutura de produção e se a remoção do `'*'` do `TrustProxies` foi intencional ([ADR-011](docs/adrs/ADR-011-migracao-da-vps-para-a-aws.md), risco R16 do [HLD](docs/HLD.md#riscos)).
