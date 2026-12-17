@@ -2,7 +2,7 @@
 
 Reconstruí as decisões da Horalis em 16 ADRs, um HLD e três diagramas C4, e cada afirmação aponta para um commit, um arquivo ou um rastro que dá para abrir e conferir. É a minha entrega do desafio do módulo **Design Docs com IA** do MBA em Engenharia de Software com IA, da Full Cycle. O enunciado original está no [README do repositório base](https://github.com/devfullcycle/mba-ia-desafio-arqueologia-de-decisoes/blob/683762ff17c93179b597bb06c703a80d82d82d06/README.md).
 
-Vou ser honesto sobre a divisão do trabalho. Quem leu os 163 commits, o código e os rastros, e quem escreveu a primeira versão de cada documento, foi o Claude Code. O meu papel foi o de quem conduz: entregar a missão com as restrições e deixar o agente trabalhar dentro de regras que não deixam nada entrar sem prova. Boa parte dessas regras já existia antes do desafio começar, no `CLAUDE.md` que eu uso em todos os projetos. Conto isso na seção [A condução começou antes do desafio](#a-condução-começou-antes-do-desafio).
+Conduzi o trabalho com o Claude Code como agente principal. Ele leu os 163 commits, o código e os rastros e escreveu a primeira versão de cada documento. A minha parte foi a de quem conduz: entregar a missão e as restrições, deixar o agente trabalhar dentro das regras do meu `CLAUDE.md`, que não deixam nada entrar sem prova, e conferir na fonte erros que ele cometeu. Boa parte dessas regras já existia antes do desafio começar, e conto como elas funcionaram aqui em [A condução começou antes do desafio](#a-condução-começou-antes-do-desafio). Os erros que eu mesmo conferi estão em [Onde a IA errou](#onde-a-ia-errou).
 
 ## Onde está cada coisa
 
@@ -41,6 +41,8 @@ O problema da Camila é o mesmo que eu tenho no dia a dia: cada sessão nova de 
 Eu queria que este README mostrasse isso: a documentação que dá contexto para a IA vale tanto quanto a que dá contexto para gente.
 
 ## Como o trabalho foi organizado
+
+A ordem saiu da primeira regra do meu `CLAUDE.md`, ler antes de escrever: primeiro as fontes, depois o código, e só então os documentos, cada um passando por uma verificação antes do próximo.
 
 1. **Fork e clone completo.** O fork é público e o clone foi feito sem `--depth`: 163 commits, de 2019-04-01 a 2026-11-26. O último commit do base é o `683762f`.
 2. **Rastros primeiro, na ordem do `contexto/LEIA-ME.md`.** A ordem foi a ata do kickoff (2019), o e-mail da DPO (2022), a ata de tenancy (2022), o Slack `#arquitetura` e `#geral`, o `docs/ARQUITETURA.md` (2019) e o postmortem (2022). Saiu daí uma lista de "porquês" com data e autor. O aviso da Camila no LEIA-ME, "tratem este material como **fonte**, não como verdade absoluta", virou regra de trabalho.
@@ -137,7 +139,32 @@ Isto é a checagem que cada ADR precisou passar antes de ser aceita, codificada 
 
 ## Onde a IA errou
 
-A IA errou 12 vezes de um jeito que importa. Cinco erros apareceram quando o próprio agente conferiu o rascunho com `git show` ou quando o validador rodou:
+A IA errou 12 vezes de um jeito que importa. Dois desses erros eu conferi pessoalmente no git, depois que o revisor independente apontou, para ter certeza de que a IA tinha errado e de que a correção estava certa.
+
+### Os dois erros que eu conferi
+
+**Erro 6: o HLD descrevia como atual uma configuração que já não existia.** A primeira versão do HLD dizia que o `TrustProxies` confia em qualquer proxy (`'*'`). Rodei `git show 40d1dc9 -- app/Http/Middleware/TrustProxies.php`, e o upgrade para Laravel 10 mostra o contrário:
+
+```diff
+-    protected $proxies = '*';
++    protected $proxies;
+```
+
+A IA tinha lido o diff de 2021 (`69b2887`), que coloca o `'*'`, e não conferiu o HEAD. Exatamente o tipo de erro que o enunciado avisa: tratar como vigente o que já mudou. A correção está no HLD (seção Segurança e risco R16) e na [ADR-011](docs/adrs/ADR-011-migracao-da-vps-para-a-aws.md).
+
+**Erro 7: a ADR-009 dizia que o contrato da v1 nunca quebrou.** A IA esticou a frase da Beatriz, "não precisou de v2", até virar "o contrato se manteve". Rodei `git show 5da94bb -- app/Http/Resources/AgendamentoResource.php`, e a v1 perde dois campos que o app podia estar lendo:
+
+```diff
+-            'profissional_id' => $this->profissional_id,
+-            'servico_id' => $this->servico_id,
++            'profissional' => [
+```
+
+A correção listou essa e mais três mudanças incompatíveis da v1 nas consequências negativas da [ADR-009](docs/adrs/ADR-009-api-rest-versionada-na-url.md), com um Needs Input para a Beatriz sobre o impacto nas versões instaladas do app.
+
+### Os erros pegos pelo processo
+
+Os outros dez foram pegos pelo processo de verificação, sem eu precisar abrir a fonte. Cinco apareceram quando o próprio agente conferiu o rascunho com `git show` ou quando o validador rodou:
 
 | # | Erro | Quem pegou e com que evidência | Correção |
 |---|---|---|---|
@@ -147,7 +174,7 @@ A IA errou 12 vezes de um jeito que importa. Cinco erros apareceram quando o pr�
 | 4 | Pacotes e uma pasta não versionada foram citados entre crases como se fossem caminhos: `tymon/jwt-auth`, `laravel/sanctum`, `adobe/s3mock` e `storage/app/anexos` | O validador, rodando `git log main -- <caminho>` em tudo que parecia caminho. Os quatro voltaram vazios, e o avaliador reprova a ADR inteira por um caminho inexistente | Os pacotes passaram a ser citados pelo nome, sem formato de caminho, e a pasta como "pasta `anexos` dentro de `storage/app`", que existe no git |
 | 5 | A remoção do canal de e-mail (`5b4aca3`, 2023-12-05) começou na lista de ADRs, como decisão com Needs Input ("por que pararam de mandar e-mail?") | O agente, com `git show 16d93d2`: três meses antes, a nova `FabricaDeCanais` já só conhecia `whatsapp` e `sms`. O `EmailCanal` estava inalcançável, e o `5b4aca3` só apagou código morto | Foi para os descartes, como "não evidente como decisão própria", e virou consequência na [ADR-016](docs/adrs/ADR-016-whatsapp-como-canal-principal-com-fallback-sms.md) |
 
-Os outros sete passaram por essa primeira rodada e foram pegos pelo [revisor independente](#3-revisor-independente). Ele conferiu todos os hashes, caminhos e datas citados, e tudo isso passou. Os erros estavam no conteúdo. O agente abriu cada achado na fonte antes de corrigir:
+Os erros 6 a 12 passaram por essa primeira rodada e foram pegos pelo [revisor independente](#3-revisor-independente). Ele conferiu todos os hashes, caminhos e datas citados, e tudo isso passou: os erros estavam no conteúdo. O agente abriu cada achado na fonte antes de corrigir. Os erros 6 e 7, que eu conferi, estão detalhados acima; a tabela traz os sete para a lista ficar completa:
 
 | # | Erro | Evidência | Correção |
 |---|---|---|---|
